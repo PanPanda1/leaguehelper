@@ -1,0 +1,532 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#10130f">
+  <title>Champion Field Guide</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #10130f;
+      --panel: #1a1e19;
+      --panel-2: #20251f;
+      --line: #333a31;
+      --text: #f0eee3;
+      --muted: #9da496;
+      --lime: #c9ef74;
+      --gold: #e2bb72;
+      --red: #ef8c79;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-width: 320px;
+      background:
+        radial-gradient(ellipse at 82% -10%, rgba(201, 239, 116, .1), transparent 34rem),
+        var(--bg);
+      color: var(--text);
+      font: 14px/1.5 "Segoe UI", system-ui, sans-serif;
+    }
+
+    button, input, textarea { font: inherit; }
+    button { color: inherit; }
+
+    .page { width: min(1480px, calc(100% - 48px)); margin: 0 auto; padding: 38px 0 64px; }
+    .eyebrow { color: var(--lime); font-size: 11px; font-weight: 800; letter-spacing: .18em; text-transform: uppercase; }
+    .hero { display: flex; justify-content: space-between; align-items: end; gap: 24px; margin-bottom: 30px; }
+    h1 { margin: 7px 0 8px; font: 700 clamp(32px, 5vw, 56px)/1.02 Georgia, serif; letter-spacing: -.04em; }
+    .hero p { color: var(--muted); margin: 0; max-width: 560px; }
+    .hero-mark { color: rgba(201, 239, 116, .7); font: 700 60px/1 Georgia, serif; }
+
+    .toolbar {
+      display: grid;
+      grid-template-columns: minmax(210px, 1fr) auto auto;
+      gap: 12px;
+      align-items: center;
+      padding: 14px;
+      background: rgba(26, 30, 25, .92);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      margin-bottom: 13px;
+    }
+    .search-wrap { position: relative; }
+    .search-wrap:before { content: "⌕"; position: absolute; left: 13px; top: 7px; color: var(--muted); font-size: 22px; }
+    .search { width: 100%; padding: 11px 12px 11px 39px; color: var(--text); background: #111510; border: 1px solid var(--line); border-radius: 9px; outline: none; }
+    .search:focus, textarea:focus { border-color: var(--lime); }
+    .mode-toggle, .tested-filter { display: inline-flex; padding: 4px; background: #111510; border: 1px solid var(--line); border-radius: 10px; }
+    .mode-toggle button, .tested-filter button { padding: 8px 11px; background: transparent; border: 0; border-radius: 7px; color: var(--muted); cursor: pointer; white-space: nowrap; font-size: 12px; }
+    .mode-toggle button[aria-pressed="true"], .tested-filter button[aria-pressed="true"] { background: var(--lime); color: #17200c; font-weight: 800; }
+    .tested, .recommended { display: flex; align-items: center; gap: 7px; color: var(--muted); font-size: 10px; cursor: pointer; }
+    .tested input, .recommended input { accent-color: var(--lime); width: 16px; height: 16px; cursor: pointer; }
+
+    .summary { display: flex; justify-content: space-between; align-items: center; gap: 16px; color: var(--muted); font-size: 12px; margin: 15px 3px 22px; }
+    .summary strong { color: var(--text); }
+    .legend { display: flex; gap: 14px; align-items: center; }
+    .legend span:before { content: ""; display: inline-block; width: 7px; height: 7px; margin: 0 6px 1px 0; border-radius: 50%; background: var(--lime); }
+    .legend span:last-child:before { background: var(--gold); }
+
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 12px; align-items: start; }
+    .champion-card {
+      overflow: hidden;
+      background: linear-gradient(145deg, rgba(32, 37, 31, .98), rgba(24, 28, 23, .98));
+      border: 1px solid var(--line);
+      border-radius: 13px;
+      opacity: 1;
+      transform: translateY(0);
+      transition: opacity .24s ease, transform .24s ease, max-height .3s ease, margin .3s ease, border-width .3s ease;
+      max-height: 580px;
+    }
+    .champion-card.is-hidden { opacity: 0; transform: translateY(-8px); max-height: 0; margin: 0; border-width: 0; pointer-events: none; }
+    .card-head { display: flex; align-items: center; gap: 11px; padding: 13px 14px 12px; }
+    .portrait { flex: 0 0 48px; width: 48px; height: 48px; border: 1px solid #536044; border-radius: 10px; object-fit: cover; background: #30382a; }
+    .portrait-fallback { display: grid; place-items: center; color: var(--lime); font: 700 20px Georgia, serif; }
+    .identity { flex: 1; min-width: 0; }
+    .champion-name { font: 700 17px/1.2 Georgia, serif; }
+    .class-line { color: var(--muted); font-size: 11px; margin-top: 3px; }
+    .difficulty { flex: 0 0 auto; padding: 4px 8px; border-radius: 99px; font-size: 10px; font-weight: 800; letter-spacing: .04em; }
+    .difficulty.easy { color: #c9ef74; background: #29351b; }
+    .difficulty.average { color: #e4c37e; background: #3a3020; }
+    .difficulty.hard { color: #f0a17b; background: #3b2920; }
+    .difficulty.severe { color: #ed8a85; background: #3b2323; }
+    .card-body { border-top: 1px solid rgba(255,255,255,.06); padding: 10px 14px 13px; }
+    .meta-row { display: flex; gap: 8px; align-items: center; min-height: 26px; margin-bottom: 7px; }
+    .meta-label { width: 68px; flex: 0 0 68px; color: #858d80; font-size: 10px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
+    .role-tags { display: flex; flex-wrap: wrap; gap: 5px; }
+    .tag { padding: 3px 7px; background: #2a3028; border: 1px solid #373f34; border-radius: 5px; color: #c9d0c0; font-size: 10px; }
+    .attack-type-toggle {
+      display: inline-flex; align-items: center; gap: 7px; padding: 5px 9px;
+      color: #d7ddce; background: #222820; border: 1px solid #414a3b; border-radius: 7px;
+      font-size: 11px; font-weight: 700; cursor: pointer;
+    }
+    .attack-type-toggle:before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--gold); }
+    .attack-type-toggle[data-ranged="true"]:before { background: var(--lime); }
+    .attack-type-toggle:hover { border-color: var(--lime); }
+    .editable { width: 100%; min-height: 35px; resize: vertical; padding: 8px 9px; color: #dce1d5; background: #151914; border: 1px solid #343b32; border-radius: 7px; outline: none; font-size: 11px; line-height: 1.4; }
+    .playstyle-input { min-height: 82px; }
+    .editable::placeholder { color: #72796e; }
+    .edit-field { display: grid; grid-template-columns: 68px 1fr; gap: 8px; align-items: start; margin-top: 8px; }
+    .field-label { padding-top: 8px; color: #858d80; font-size: 10px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
+    .equipment {
+      display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 12px; padding: 9px 10px;
+      background: #171d16; border: 1px solid #303a2b; border-radius: 8px;
+    }
+    .equipment-title { color: var(--lime); font-size: 10px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
+    .equipment-caption { color: var(--muted); font-size: 10px; margin-top: 2px; }
+    .build-link { flex: 0 0 auto; padding: 7px 9px; border: 1px solid #505e3c; border-radius: 7px; color: var(--lime); text-decoration: none; font-size: 10px; font-weight: 700; }
+    .build-link:hover { background: #29351b; }
+    .card-flags { display: flex; align-items: center; gap: 12px; }
+    .tested, .recommended { display: flex; align-items: center; gap: 7px; color: var(--muted); font-size: 10px; cursor: pointer; }
+    .card-footer { display: flex; justify-content: space-between; align-items: center; margin-top: 10px; }
+    .save-state { color: #75806d; font-size: 10px; }
+    .empty { display: none; grid-column: 1 / -1; padding: 45px 20px; color: var(--muted); text-align: center; border: 1px dashed var(--line); border-radius: 12px; }
+    .empty.visible { display: block; }
+    .source-note { margin: 24px 2px 0; color: #788073; font-size: 11px; }
+    .source-note a { color: var(--lime); }
+
+    @media (max-width: 760px) {
+      .page { width: min(100% - 28px, 600px); padding-top: 27px; }
+      .hero-mark { display: none; }
+      .toolbar { grid-template-columns: 1fr; }
+      .mode-toggle { justify-content: stretch; }
+      .mode-toggle button { flex: 1; }
+      .tested-filter { justify-content: stretch; }
+      .tested-filter button { flex: 1; }
+      .summary { align-items: flex-start; flex-direction: column; }
+    }
+    @media (prefers-reduced-motion: reduce) { *, *:before, *:after { transition-duration: .01ms !important; animation-duration: .01ms !important; } }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <header class="hero">
+      <div>
+        <div class="eyebrow">Your personal League companion</div>
+        <h1>Champion field guide</h1>
+        <p>Every champion in your list, with roles, difficulty and room to keep your own notes as you explore the Rift.</p>
+      </div>
+      <div class="hero-mark" aria-hidden="true">✳</div>
+    </header>
+
+    <section class="toolbar" aria-label="Champion list controls">
+      <label class="search-wrap">
+        <input id="search" class="search" type="search" placeholder="Search champions, roles, playstyle, melee, ranged…" aria-label="Search champions">
+      </label>
+      <div class="mode-toggle" role="group" aria-label="Equipment build mode">
+        <button type="button" data-mode="sr" aria-pressed="false">Summoner's Rift</button>
+        <button type="button" data-mode="mayhem" aria-pressed="true">ARAM Mayhem</button>
+      </div>
+      <div class="tested-filter" role="group" aria-label="Tested champion filter">
+        <button type="button" data-tested-filter="all" aria-pressed="true">Show all</button>
+        <button type="button" data-tested-filter="hide" aria-pressed="false">Hide tested</button>
+        <button type="button" data-tested-filter="only" aria-pressed="false">Only tested</button>
+      </div>
+    </section>
+
+    <div class="summary">
+      <div><strong id="visible-count">0</strong> champions <span id="total-count"></span><span id="patch-note"></span></div>
+      <div class="legend"><span>Personal notes save automatically</span><span>Build stats open in a new tab</span></div>
+    </div>
+
+    <section id="champions" class="grid" aria-label="Champions"></section>
+    <div id="empty" class="empty">No champions match your search. Try another name, role, difficulty, or attack type.</div>
+    <p class="source-note">Champion portraits and melee/ranged defaults are loaded from <a href="https://developer.riotgames.com/docs/lol#data-dragon" target="_blank" rel="noopener noreferrer">Riot Data Dragon</a>. Build links open current community build data; ARAM Mayhem availability can vary by patch.</p>
+  </main>
+
+  <script>
+    const CSV_DATA = "TmFtZSxSb2xlLFJhbmdlZD8sRGlmZmljdWx0eSxSb2xlLFBsYXlzdHlsZSxQZXJzb25hbCBPcGluaW9uLFRlc3RlZA0KQW11bXUsVGFuaywsRWFzeSxKdW5nbGUvU3VwcG9ydCwsLEZBTFNFDQpBbm5pZSxNYWdlLCxFYXN5LE1pZC9TdXBwb3J0LCwsRkFMU0UNCkFzaGUsTWFya3NtYW4sLEVhc3ksQm90L1N1cHBvcnQsLCxGQUxTRQ0KQmxpdHpjcmFuayxUYW5rLCxFYXN5LFN1cHBvcnQsLCxGQUxTRQ0KQnJhdW0sVGFuayxNZWxlZSxFYXN5LFN1cHBvcnQsLCJFYXN5IHRvIHBsYXksIHJlY29tbWVuZGVkIixUUlVFDQpDaG8nR2F0aCxUYW5rLCxFYXN5LEp1bmdsZS9Ub3AsLCxGQUxTRQ0KRGlhbmEsRmlnaHRlciwsRWFzeSxNaWQvSnVuZ2xlLCwsRkFMU0UNCkRyLiBNdW5kbyxUYW5rLCxFYXN5LFRvcC9KdW5nbGUsLCxGQUxTRQ0KR2FyZW4sRmlnaHRlciwsRWFzeSxUb3AsLCxGQUxTRQ0KSmFubmEsU3VwcG9ydCwsRWFzeSxTdXBwb3J0LCwsRkFMU0UNCkphcnZhbiBJVixGaWdodGVyLCxFYXN5LEp1bmdsZSwsLEZBTFNFDQpKYXgsRmlnaHRlciwsRWFzeSxUb3AvSnVuZ2xlLCwsRkFMU0UNCkppbngsTWFya3NtYW4sLEVhc3ksQm90LCwsRkFMU0UNCkthcm1hLE1hZ2UsLEVhc3ksU3VwcG9ydCwsLEZBTFNFDQpMZW9uYSxUYW5rLCxFYXN5LFN1cHBvcnQsLCxGQUxTRQ0KTGlzc2FuZHJhLE1hZ2UsLEVhc3ksTWlkL1RvcCwsLEZBTFNFDQpMdWx1LFN1cHBvcnQsLEVhc3ksU3VwcG9ydCwsLEZBTFNFDQpMdXgsTWFnZSxSYW5nZWQsRWFzeSxTdXBwb3J0L01pZC9Cb3QsIkdvb2QgZm9yIGNvbnRyb2wiLCJMb3cgRGFtYWdlLCBIYXJkIHRvIEFpbSwgTm90IFJlY29tbWVuZGVkIixUUlVFDQpNYWxwaGl0ZSxUYW5rLCxFYXN5LFRvcC9NaWQsLCxGQUxTRQ0KTWFsemFoYXIsTWFnZSwsRWFzeSxNaWQvVG9wLCwsRkFMU0UNCk1hb2thaSxUYW5rLCxFYXN5LFN1cHBvcnQvVG9wL0p1bmdsZSwsLEZBTFNFDQpNYXN0ZXIgWWksRmlnaHRlciwsRWFzeSxKdW5nbGUvVG9wLCwsRkFMU0UNCk1pbGlvLFN1cHBvcnQsLEVhc3ksU3VwcG9ydCwsLEZBTFNFDQpNaXNzIEZvcnR1bmUsTWFya3NtYW4sUmFuZ2VkLEVhc3ksQm90LCJSYW5nZWQsIGdvb2Qgc2luZ2xlIHRhcmdldCBhbmQgQW9FIiwiRWFzeSB0byBwbGF5LCBSZWNvbW1lbmRlZCIsVFJVRQ0KTmFtaSxTdXBwb3J0LCxFYXN5LFN1cHBvcnQsLCxGQUxTRQ0KTmFzdXMsRmlnaHRlciwsRWFzeSxUb3AvTWlkLCwsRkFMU0UNCk5hdXRpbHVzLFRhbmssLEVhc3ksU3VwcG9ydCwsLEZBTFNFDQpOb2N0dXJuZSxGaWdodGVyLCxFYXN5LEp1bmdsZSwsLEZBTFNFDQpOdW51ICYgV2lsbHVtcCxUYW5rLCxFYXN5LEp1bmdsZS9NaWQsLCxGQUxTRQ0KT2xhZixGaWdodGVyLCxFYXN5LFRvcC9KdW5nbGUsLCxGQUxTRQ0KUGFudGhlb24sRmlnaHRlciwsRWFzeSxTdXBwb3J0L1RvcC9NaWQvSnVuZ2xlLCwsRkFMU0UNClBvcHB5LFRhbmssLEVhc3ksU3VwcG9ydC9Ub3AvSnVuZ2xlLCwsRkFMU0UNClJhbW11cyxUYW5rLCxFYXN5LEp1bmdsZSwsLEZBTFNFDQpSZW5la3RvbixGaWdodGVyLCxFYXN5LFRvcCwsLEZBTFNFDQpTZWp1YW5pLFRhbmssLEVhc3ksSnVuZ2xlLCwsRkFMU0UNClNlcmFwaGluZSxTdXBwb3J0LCxFYXN5LFN1cHBvcnQsLCxGQUxTRQ0KU2hlbixUYW5rLCxFYXN5LFRvcC9TdXBwb3J0LCwsRkFMU0UNClNoeXZhbmEsRmlnaHRlciwsRWFzeSxKdW5nbGUsLCxGQUxTRQ0KU2lvbixUYW5rLCxFYXN5LEp1bmdsZS9Ub3AvTWlkLCwsRkFMU0UNClNpdmlyLE1hcmtzbWFuLCxFYXN5LEJvdCwsLEZBTFNFDQpTa2FybmVyLFRhbmssLEVhc3ksSnVuZ2xlL1N1cHBvcnQsLCxGQUxTRQ0KU29uYSxTdXBwb3J0LCxFYXN5LFN1cHBvcnQsLCxGQUxTRQ0KU29yYWthLFN1cHBvcnQsLEVhc3ksU3VwcG9ydCwsLEZBTFNFDQpUYXJpYyxTdXBwb3J0LCxFYXN5LFN1cHBvcnQsLCxGQUxTRQ0KVGVlbW8sTWFya3NtYW4sLEVhc3ksVG9wL0p1bmdsZS9TdXBwb3J0LCwsRkFMU0UNClRyaXN0YW5hLE1hcmtzbWFuLCxFYXN5LEJvdC9NaWQsLCxGQUxTRQ0KVHJ1bmRsZSxGaWdodGVyLCxFYXN5LFRvcC9KdW5nbGUsLCxGQUxTRQ0KVHJ5bmRhbWVyZSxGaWdodGVyLCxFYXN5LFRvcC9NaWQsLCxGQUxTRQ0KVmVpZ2FyLE1hZ2UsLEVhc3ksTWlkL0JvdCwsLEZBTFNFDQpWaSxGaWdodGVyLCxFYXN5LEp1bmdsZSwsLEZBTFNFDQpWb2xpYmVhcixGaWdodGVyLCxFYXN5LFRvcC9KdW5nbGUsLCxGQUxTRQ0KV2Fyd2ljayxGaWdodGVyLCxFYXN5LEp1bmdsZS9Ub3AsLCxGQUxTRQ0KV3Vrb25nLEZpZ2h0ZXIsLEVhc3ksSnVuZ2xlL1RvcCwsLEZBTFNFDQpYaW4gWmhhbyxGaWdodGVyLCxFYXN5LEp1bmdsZSwsLEZBTFNFDQpZb3JpY2ssRmlnaHRlciwsRWFzeSxUb3AsLCxGQUxTRQ0KWXV1bWksU3VwcG9ydCwsRWFzeSxTdXBwb3J0LCwsRkFMU0UNClppZ2dzLE1hZ2UsLEVhc3ksQm90L01pZCwsLEZBTFNFDQpBaHJpLE1hZ2UsLEF2ZXJhZ2UsTWlkLCwsRkFMU0UNCkFrc2hhbixNYXJrc21hbiwsQXZlcmFnZSxNaWQvVG9wLCwsRkFMU0UNCkFsaXN0YXIsVGFuaywsQXZlcmFnZSxTdXBwb3J0LCwsRkFMU0UNCkFtYmVzc2EsRmlnaHRlciwsQXZlcmFnZSxUb3AvSnVuZ2xlLCwsRkFMU0UNCkF1cm9yYSxNYWdlLCxBdmVyYWdlLE1pZC9Ub3AsLCxGQUxTRQ0KQmVsJ1ZldGgsRmlnaHRlciwsQXZlcmFnZSxKdW5nbGUsLCxGQUxTRQ0KQnJhbmQsTWFnZSwsQXZlcmFnZSxTdXBwb3J0L01pZC9Cb3QvVG9wLCwsRkFMU0UNCkJyaWFyLEZpZ2h0ZXIsLEF2ZXJhZ2UsSnVuZ2xlLCwsRkFMU0UNCkNhaXRseW4sTWFya3NtYW4sLEF2ZXJhZ2UsQm90LCwsRkFMU0UNCkNvcmtpLE1hcmtzbWFuLCxBdmVyYWdlLEJvdCwsLEZBTFNFDQpEYXJpdXMsRmlnaHRlciwsQXZlcmFnZSxUb3AvSnVuZ2xlLCwsRkFMU0UNCkVra28sQXNzYXNzaW4sLEF2ZXJhZ2UsTWlkL0p1bmdsZSwsLEZBTFNFDQpGaWRkbGVzdGlja3MsTWFnZSwsQXZlcmFnZSxKdW5nbGUvU3VwcG9ydC9Ub3AsLCxGQUxTRQ0KRml6eixBc3Nhc3NpbiwsQXZlcmFnZSxNaWQvSnVuZ2xlLCwsRkFMU0UNCkdhbGlvLFRhbmssLEF2ZXJhZ2UsTWlkL1N1cHBvcnQsLCxGQUxTRQ0KR3JhZ2FzLEZpZ2h0ZXIsLEF2ZXJhZ2UsVG9wL0p1bmdsZS9NaWQsLCxGQUxTRQ0KSGVjYXJpbSxGaWdodGVyLCxBdmVyYWdlLEp1bmdsZSwsLEZBTFNFDQpIZWltZXJkaW5nZXIsTWFnZSwsQXZlcmFnZSxUb3AvTWlkL1N1cHBvcnQsLCxGQUxTRQ0KSWxsYW9pLEZpZ2h0ZXIsLEF2ZXJhZ2UsVG9wLCwsRkFMU0UNCkl2ZXJuLFN1cHBvcnQsLEF2ZXJhZ2UsSnVuZ2xlL1N1cHBvcnQsLCxGQUxTRQ0KSmhpbixNYXJrc21hbiwsQXZlcmFnZSxCb3QsLCxGQUxTRQ0KS2FpJ1NhLE1hcmtzbWFuLCxBdmVyYWdlLEJvdCwsLEZBTFNFDQpLYXJ0aHVzLE1hZ2UsLEF2ZXJhZ2UsSnVuZ2xlL0JvdC9NaWQsLCxGQUxTRQ0KS2Fzc2FkaW4sQXNzYXNzaW4sLEF2ZXJhZ2UsTWlkLCwsRkFMU0UNCktheWxlLE1hcmtzbWFuLCxBdmVyYWdlLFRvcC9NaWQsLCxGQUxTRQ0KS2F5bixGaWdodGVyLCxBdmVyYWdlLEp1bmdsZSwsLEZBTFNFDQpLZW5uZW4sTWFnZSwsQXZlcmFnZSxUb3AvQm90L01pZCwsLEZBTFNFDQpLaGEnWml4LEFzc2Fzc2luLCxBdmVyYWdlLEp1bmdsZSwsLEZBTFNFDQpLb2cnTWF3LE1hcmtzbWFuLCxBdmVyYWdlLEJvdC9NaWQsLCxGQUxTRQ0KTGlsbGlhLEZpZ2h0ZXIsLEF2ZXJhZ2UsSnVuZ2xlLCwsRkFMU0UNCkxvY2tlLEFzc2Fzc2luLCxBdmVyYWdlLE1pZC9KdW5nbGUsLCxGQUxTRQ0KTHVjaWFuLE1hcmtzbWFuLCxBdmVyYWdlLEJvdCwsLEZBTFNFDQpNb3JkZWthaXNlcixGaWdodGVyLCxBdmVyYWdlLFRvcCwsLEZBTFNFDQpNb3JnYW5hLFN1cHBvcnQsLEF2ZXJhZ2UsU3VwcG9ydC9NaWQsLCxGQUxTRQ0KTmFhZmlyaSxBc3Nhc3NpbiwsQXZlcmFnZSxKdW5nbGUvTWlkLCwsRkFMU0UNCk5lZWtvLE1hZ2UsLEF2ZXJhZ2UsU3VwcG9ydC9NaWQsLCxGQUxTRQ0KTmlsYWgsRmlnaHRlciwsQXZlcmFnZSxCb3QsLCxGQUxTRQ0KUXVpbm4sTWFya3NtYW4sLEF2ZXJhZ2UsVG9wL0p1bmdsZS9NaWQsLCxGQUxTRQ0KUmVsbCxUYW5rLCxBdmVyYWdlLFN1cHBvcnQsLCxGQUxTRQ0KUmVuYXRhIEdsYXNjLFN1cHBvcnQsLEF2ZXJhZ2UsU3VwcG9ydCwsLEZBTFNFDQpTYW1pcmEsTWFya3NtYW4sLEF2ZXJhZ2UsQm90LCwsRkFMU0UNClNlbm5hLFN1cHBvcnQsLEF2ZXJhZ2UsU3VwcG9ydCwsLEZBTFNFDQpTZXR0LEZpZ2h0ZXIsLEF2ZXJhZ2UsVG9wLCwsRkFMU0UNClNpbmdlZCxUYW5rLCxBdmVyYWdlLFRvcC9NaWQsLCxGQUxTRQ0KU21vbGRlcixNYXJrc21hbiwsQXZlcmFnZSxCb3QvTWlkLCwsRkFMU0UNClN3YWluLE1hZ2UsLEF2ZXJhZ2UsU3VwcG9ydC9Cb3QvTWlkL1RvcCwsLEZBTFNFDQpTeW5kcmEsTWFnZSwsQXZlcmFnZSxNaWQvQm90LCwsRkFMU0UNClRhaG0gS2VuY2gsVGFuaywsQXZlcmFnZSxTdXBwb3J0L1RvcCwsLEZBTFNFDQpUd2lzdGVkIEZhdGUsTWFnZSwsQXZlcmFnZSxNaWQsLCxGQUxTRQ0KVHdpdGNoLE1hcmtzbWFuLCxBdmVyYWdlLEJvdCwsLEZBTFNFDQpVZHlyLEZpZ2h0ZXIsLEF2ZXJhZ2UsSnVuZ2xlL1RvcCwsLEZBTFNFDQpVcmdvdCxGaWdodGVyLCxBdmVyYWdlLFRvcCwsLEZBTFNFDQpWYXJ1cyxNYXJrc21hbiwsQXZlcmFnZSxCb3QvVG9wLCwsRkFMU0UNClZleCxNYWdlLCxBdmVyYWdlLE1pZCwsLEZBTFNFDQpYYXlhaCxNYXJrc21hbiwsQXZlcmFnZSxCb3QsLCxGQUxTRQ0KWXVuYXJhLE1hcmtzbWFuLCxBdmVyYWdlLEJvdCwsLEZBTFNFDQpaYWFoZW4sRmlnaHRlciwsQXZlcmFnZSxUb3AvSnVuZ2xlLCwsRkFMU0UNClphYyxUYW5rLCxBdmVyYWdlLEp1bmdsZS9Ub3AvU3VwcG9ydCwsLEZBTFNFDQpaaWxlYW4sU3VwcG9ydCwsQXZlcmFnZSxTdXBwb3J0LCwsRkFMU0UNClp5cmEsTWFnZSwsRWFzeSxTdXBwb3J0L0p1bmdsZSwsLEZBTFNFDQpBYXRyb3gsRmlnaHRlciwsSGFyZCxUb3AvSnVuZ2xlLCwsRkFMU0UNCkFrYWxpLEFzc2Fzc2luLCxIYXJkLE1pZC9Ub3AsLCxGQUxTRQ0KQW5pdmlhLE1hZ2UsLEhhcmQsTWlkL1RvcC9TdXBwb3J0LCwsRkFMU0UNCkF1cmVsaW9uIFNvbCxNYWdlLCxIYXJkLE1pZC9Cb3QvVG9wLCwsRkFMU0UNCkJhcmQsU3VwcG9ydCwsSGFyZCxTdXBwb3J0LCwsRkFMU0UNCkNhc3Npb3BlaWEsTWFnZSwsSGFyZCxNaWQvVG9wL0JvdCwsLEZBTFNFDQpFbGlzZSxBc3Nhc3NpbiwsSGFyZCxKdW5nbGUvU3VwcG9ydCwsLEZBTFNFDQpFdmVseW5uLEFzc2Fzc2luLCxIYXJkLEp1bmdsZSwsLEZBTFNFDQpFenJlYWwsTWFya3NtYW4sLEhhcmQsQm90L01pZCwsLEZBTFNFDQpGaW9yYSxGaWdodGVyLCxIYXJkLFRvcCwsLEZBTFNFDQpHbmFyLEZpZ2h0ZXIsLEhhcmQsVG9wLCwsRkFMU0UNCkdyYXZlcyxNYXJrc21hbiwsSGFyZCxKdW5nbGUsLCxGQUxTRQ0KR3dlbixGaWdodGVyLCxIYXJkLFRvcC9KdW5nbGUvTWlkLCwsRkFMU0UNCkh3ZWksTWFnZSwsSGFyZCxNaWQvQm90L1N1cHBvcnQsLCxGQUxTRQ0KS2F0YXJpbmEsQXNzYXNzaW4sLEhhcmQsTWlkL0JvdCwsLEZBTFNFDQpLaW5kcmVkLE1hcmtzbWFuLCxIYXJkLEp1bmdsZSwsLEZBTFNFDQpLbGVkLEZpZ2h0ZXIsLEhhcmQsVG9wLCwsRkFMU0UNCksnU2FudGUsVGFuaywsSGFyZCxUb3AsLCxGQUxTRQ0KTWVsLE1hZ2UsLEhhcmQsTWlkL0JvdC9TdXBwb3J0LCwsRkFMU0UNCk9yaWFubmEsTWFnZSwsSGFyZCxNaWQsLCxGQUxTRQ0KT3JubixUYW5rLCxIYXJkLFRvcCwsLEZBTFNFDQpSYWthbixTdXBwb3J0LCxIYXJkLFN1cHBvcnQsLCxGQUxTRQ0KUmVrJ1NhaSxGaWdodGVyLCxIYXJkLEp1bmdsZSwsLEZBTFNFDQpSdW1ibGUsRmlnaHRlciwsSGFyZCxUb3AsLCxGQUxTRQ0KUnl6ZSxNYWdlLCxIYXJkLE1pZC9Ub3AsLCxGQUxTRQ0KU2hhY28sQXNzYXNzaW4sLEhhcmQsSnVuZ2xlL1N1cHBvcnQsLCxGQUxTRQ0KU3lsYXMsTWFnZSwsSGFyZCxNaWQvSnVuZ2xlL1N1cHBvcnQvVG9wLCwsRkFMU0UNClRhbGl5YWgsTWFnZSwsSGFyZCxKdW5nbGUvTWlkL0JvdCwsLEZBTFNFDQpUYWxvbixBc3Nhc3NpbiwsSGFyZCxKdW5nbGUvTWlkLCwsRkFMU0UNClZheW5lLE1hcmtzbWFuLCxIYXJkLEJvdC9Ub3AsLCxGQUxTRQ0KVmllZ28sRmlnaHRlciwsSGFyZCxKdW5nbGUsLCxGQUxTRQ0KVmlrdG9yLE1hZ2UsLEhhcmQsTWlkL0JvdCwsLEZBTFNFDQpWbGFkaW1pcixNYWdlLCxIYXJkLE1pZC9Ub3AvQm90LCwsRkFMU0UNCllvbmUsRmlnaHRlciwsSGFyZCxNaWQvVG9wLCwsRkFMU0UNCkFwaGVsaW9zLE1hcmtzbWFuLCxTZXZlcmUsQm90LCwsRkFMU0UNCkF6aXIsTWFnZSwsU2V2ZXJlLE1pZC9Ub3AsLCxGQUxTRQ0KQ2FtaWxsZSxGaWdodGVyLCxTZXZlcmUsVG9wL1N1cHBvcnQsLCxGQUxTRQ0KRHJhdmVuLE1hcmtzbWFuLCxTZXZlcmUsQm90LCwsRkFMU0UNCkdhbmdwbGFuayxGaWdodGVyLCxTZXZlcmUsVG9wL01pZCwsLEZBTFNFDQpJcmVsaWEsRmlnaHRlciwsU2V2ZXJlLFRvcC9NaWQsLCxGQUxTRQ0KSmF5Y2UsRmlnaHRlciwsU2V2ZXJlLFRvcC9KdW5nbGUvTWlkLCwsRkFMU0UNCkthbGlzdGEsTWFya3NtYW4sLFNldmVyZSxCb3QsLCxGQUxTRQ0KTGVCbGFuYyxBc3Nhc3NpbiwsU2V2ZXJlLE1pZC9TdXBwb3J0LCwsRkFMU0UNCkxlZSBTaW4sRmlnaHRlciwsU2V2ZXJlLEp1bmdsZSwsLEZBTFNFDQpOaWRhbGVlLEFzc2Fzc2luLCxTZXZlcmUsSnVuZ2xlL1N1cHBvcnQsLCxGQUxTRQ0KUHlrZSxTdXBwb3J0LCxTZXZlcmUsU3VwcG9ydCwsLEZBTFNFDQpRaXlhbmEsQXNzYXNzaW4sLFNldmVyZSxKdW5nbGUvTWlkLCwsRkFMU0UNClJlbmdhcixBc3Nhc3NpbiwsU2V2ZXJlLEp1bmdsZSwsLEZBTFNFDQpSaXZlbixGaWdodGVyLCxTZXZlcmUsVG9wL01pZC9KdW5nbGUsLCxGQUxTRQ0KVGhyZXNoLFN1cHBvcnQsLFNldmVyZSxTdXBwb3J0LCwsRkFMU0UNClZlbCdLb3osTWFnZSwsU2V2ZXJlLFN1cHBvcnQvTWlkL0JvdCwsLEZBTFNFDQpYZXJhdGgsTWFnZSwsU2V2ZXJlLE1pZC9TdXBwb3J0L0JvdCwsLEZBTFNFDQpZYXN1byxGaWdodGVyLCxTZXZlcmUsTWlkL1RvcC9Cb3QsLCxGQUxTRQ0KWmVkLEFzc2Fzc2luLCxTZXZlcmUsTWlkL0p1bmdsZS9Ub3AsLCxGQUxTRQ0KWmVyaSxNYXJrc21hbiwsU2V2ZXJlLEJvdCwsLEZBTFNFDQpab2UsTWFnZSwsU2V2ZXJlLE1pZC9TdXBwb3J0LCwsRkFMU0U=";
+    const STORAGE_KEY = "champion-field-guide-v1";
+    const nameAliases = {
+      "cho'gath": "Chogath",
+      "nunu & willump": "Nunu",
+      "wukong": "MonkeyKing",
+      "jarvan iv": "JarvanIV",
+      "leesin": "LeeSin",
+      "dr. mundo": "DrMundo",
+      "master yi": "MasterYi",
+      "miss fortune": "MissFortune",
+      "twisted fate": "TwistedFate",
+      "renata glasc": "Renata",
+      "vel'koz": "Velkoz",
+      "kog'maw": "KogMaw",
+      "kai'sa": "Kaisa",
+      "kha'zix": "Khazix",
+      "rek'sai": "RekSai",
+      "k'sante": "KSante",
+      "leblanc": "Leblanc",
+      "xin zhao": "XinZhao",
+      "aurelion sol": "AurelionSol",
+      "draven": "Draven",
+      "fiddlesticks": "Fiddlesticks"
+    };
+    const BASIC_PLAYSTYLES = {
+      "Garen": "Passive: Heals when out of combat\nQ: Speed + empowered silencing attack\nW: Shield and damage reduction\nE: Spins and damages nearby enemies\nR: Executes low-health enemies"
+    };
+    const OLD_GAREN_PLAYSTYLE = "Passive: He heals over time after staying out of combat.\nQ: Moves faster, removes slows, and empowers the next attack to deal damage and silence.\nW: Gains a shield and briefly boosts resistances.\nE: Spins with his sword, damaging nearby enemies.\nR: Executes a champion for damage based on their missing health.";
+
+    function parseCsv(text) {
+      const rows = [];
+      let row = [], cell = "", quoted = false;
+      for (let i = 0; i < text.length; i++) {
+        const char = text[i];
+        if (char === '"' && quoted && text[i + 1] === '"') { cell += '"'; i++; }
+        else if (char === '"') quoted = !quoted;
+        else if (char === "," && !quoted) { row.push(cell); cell = ""; }
+        else if ((char === "\n" || char === "\r") && !quoted) {
+          if (char === "\r" && text[i + 1] === "\n") i++;
+          row.push(cell); rows.push(row); row = []; cell = "";
+        } else cell += char;
+      }
+      if (cell || row.length) { row.push(cell); rows.push(row); }
+      const headers = rows.shift();
+      return rows.filter(r => r.some(value => value.trim())).map(r => ({
+        name: r[0].trim(),
+        classRole: r[1].trim(),
+        ranged: /^ranged$/i.test(r[2].trim()) ? true : (/^melee$/i.test(r[2].trim()) ? false : null),
+        difficulty: r[3].trim(),
+        positions: r[4].trim(),
+        playstyle: r[5].trim(),
+        opinion: r[6].trim(),
+        tested: /^true$/i.test(r[7].trim()),
+        recommended: /\brecommended\b/i.test(r[6].trim()) && !/\bnot\s+recommended\b/i.test(r[6].trim())
+      }));
+    }
+
+    function readSaved() {
+      try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}"); }
+      catch (error) { console.warn("Could not read saved champion notes.", error); return {}; }
+    }
+    const saved = readSaved();
+    const champions = parseCsv(new TextDecoder().decode(Uint8Array.from(atob(CSV_DATA), c => c.charCodeAt(0))))
+      .map(champ => Object.assign(champ, saved[champ.name] || {}));
+    const cardByName = new Map();
+    let activeMode = "mayhem";
+    let testedFilter = "all";
+    let searchQuery = "";
+    let version = "";
+    let ddragon = {};
+
+    function escapeHtml(value) {
+      return String(value || "").replace(/[&<>"']/g, char => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[char]));
+    }
+    function officialId(name) {
+      return nameAliases[name.toLowerCase()] || name.replace(/[^A-Za-z0-9]/g, "");
+    }
+    function cleanAbilityText(value) {
+      const holder = document.createElement("div");
+      holder.innerHTML = String(value || "").replace(/<br\s*\/?>/gi, " ");
+      const text = holder.textContent || "";
+      return text.replace(/\s+/g, " ").trim();
+    }
+    function shortAbilitySentence(value) {
+      const text = cleanAbilityText(value);
+      const match = text.match(/^.*?[.!?](?:\s|$)/);
+      const sentence = (match ? match[0] : text).trim();
+      const words = sentence.replace(/[.!?]+$/, "").split(/\s+/).filter(Boolean);
+      return words.length > 10 ? `${words.slice(0, 10).join(" ")}...` : words.join(" ");
+    }
+    function makeBasicAbilitySummary(championData) {
+      const parts = [];
+      if (championData.passive) {
+        parts.push(`Passive: ${shortAbilitySentence(championData.passive.description)}`);
+      }
+      (championData.spells || []).slice(0, 4).forEach((spell, index) => {
+        parts.push(`${["Q", "W", "E", "R"][index]}: ${shortAbilitySentence(spell.description)}`);
+      });
+      return parts.join("\n");
+    }
+    const abilitySummaryRequests = new Set();
+    async function loadAbilitySummary(champ, card) {
+      if ((champ.playstyle && champ.playstyleSource !== "generated") || !version || abilitySummaryRequests.has(champ.name)) return;
+      abilitySummaryRequests.add(champ.name);
+      try {
+        const response = await fetch(`https://ddragon.leagueoflegends.com/cdn/${version}/data/en_US/champion/${officialId(champ.name)}.json`);
+        if (!response.ok) throw new Error(`Ability data request failed: ${response.status}`);
+        const data = await response.json();
+        const championData = data.data[officialId(champ.name)];
+        if (!championData) return;
+        const summary = makeBasicAbilitySummary(championData);
+        if (summary && (!champ.playstyle || champ.playstyleSource === "generated")) {
+          champ.playstyle = summary;
+          champ.playstyleSource = "generated";
+          card.querySelector(".playstyle-input").value = summary;
+          saveChampion(champ);
+        }
+      } catch (error) {
+        console.warn(`Could not load ability summary for ${champ.name}.`, error);
+      } finally {
+        abilitySummaryRequests.delete(champ.name);
+      }
+    }
+    function buildUrl(champ) {
+      const buildSlugs = {
+        "nunu & willump": "nunu",
+        "cho'gath": "cho-gath",
+        "dr. mundo": "dr-mundo",
+        "jarvan iv": "jarvan-iv",
+        "master yi": "master-yi",
+        "miss fortune": "miss-fortune",
+        "renata glasc": "renata-glasc",
+        "twisted fate": "twisted-fate",
+        "xin zhao": "xin-zhao"
+      };
+      const slug = buildSlugs[champ.name.toLowerCase()] || champ.name.toLowerCase().replace(/['’.]/g, "").replace(/&/g, "").trim().replace(/[^a-z0-9]+/g, "-");
+      return activeMode === "mayhem"
+        ? `https://mobalytics.gg/lol/champions/${slug}/mayhem-builds?gameMode=aram`
+        : `https://mobalytics.gg/lol/champions/${slug}/build`;
+    }
+    function makeCard(champ) {
+      const card = document.createElement("article");
+      card.className = "champion-card";
+      card.dataset.name = champ.name;
+      card.innerHTML = `
+        <div class="card-head">
+          <div class="portrait portrait-fallback" aria-hidden="true">${escapeHtml(champ.name.charAt(0))}</div>
+          <div class="identity"><div class="champion-name">${escapeHtml(champ.name)}</div><div class="class-line">${escapeHtml(champ.classRole || "Champion")}</div></div>
+          <span class="difficulty ${champ.difficulty.toLowerCase()}">${escapeHtml(champ.difficulty)}</span>
+        </div>
+        <div class="card-body">
+          <div class="meta-row"><span class="meta-label">Lane roles</span><div class="role-tags">${champ.positions.split("/").filter(Boolean).map(role => `<span class="tag">${escapeHtml(role)}</span>`).join("") || '<span class="tag">Unspecified</span>'}</div></div>
+          <div class="meta-row"><span class="meta-label">Attack type</span><button class="attack-type-toggle" type="button"></button></div>
+          <label class="edit-field"><span class="field-label">Playstyle</span><textarea class="editable playstyle-input" rows="2" placeholder="Add your notes about their playstyle…"></textarea></label>
+          <label class="edit-field"><span class="field-label">Your take</span><textarea class="editable opinion-input" rows="2" placeholder="What do you think of this champion?"></textarea></label>
+          <div class="equipment">
+            <div><div class="equipment-title">Popular equipment kit</div><div class="equipment-caption"></div></div>
+            <a class="build-link" target="_blank" rel="noopener noreferrer"></a>
+          </div>
+          <div class="card-footer">
+            <div class="card-flags">
+              <label class="tested"><input class="tested-input" type="checkbox"> Tested</label>
+              <label class="recommended"><input class="recommended-input" type="checkbox"> Recommended</label>
+            </div>
+            <span class="save-state">Saved on this device</span>
+          </div>
+        </div>`;
+      cardByName.set(champ.name, { card, champ });
+      if (BASIC_PLAYSTYLES[champ.name] && (
+        !champ.playstyle ||
+        champ.playstyleSource === "generated" ||
+        champ.playstyle === OLD_GAREN_PLAYSTYLE
+      )) {
+        champ.playstyle = BASIC_PLAYSTYLES[champ.name];
+        champ.playstyleSource = "generated";
+      }
+      card.querySelector(".playstyle-input").value = champ.playstyle || "";
+      if (champ.playstyleSource === "generated") saveChampion(champ);
+      card.querySelector(".opinion-input").value = champ.opinion || "";
+      card.querySelector(".tested-input").checked = Boolean(champ.tested);
+      card.querySelector(".recommended-input").checked = Boolean(champ.recommended);
+      updateAttackType(card, champ);
+      card.querySelector(".playstyle-input").addEventListener("input", event => {
+        champ.playstyle = event.target.value;
+        champ.playstyleSource = "custom";
+        saveChampion(champ);
+        applyFilters();
+      });
+      card.querySelector(".opinion-input").addEventListener("input", event => {
+        champ.opinion = event.target.value;
+        saveChampion(champ);
+        applyFilters();
+      });
+      card.querySelector(".tested-input").addEventListener("change", event => {
+        champ.tested = event.target.checked;
+        saveChampion(champ);
+        applyFilters();
+      });
+      card.querySelector(".recommended-input").addEventListener("change", event => {
+        champ.recommended = event.target.checked;
+        saveChampion(champ);
+        applyFilters();
+      });
+      card.querySelector(".attack-type-toggle").addEventListener("click", () => {
+        champ.ranged = !champ.ranged;
+        updateAttackType(card, champ);
+        saveChampion(champ);
+        applyFilters();
+      });
+      updateEquipment(card, champ);
+      return card;
+    }
+    function saveChampion(champ) {
+      saved[champ.name] = { ranged: champ.ranged, playstyle: champ.playstyle, playstyleSource: champ.playstyleSource, opinion: champ.opinion, tested: champ.tested, recommended: champ.recommended };
+      const state = cardByName.get(champ.name).card.querySelector(".save-state");
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(saved));
+        state.textContent = "Saved on this device";
+        state.style.color = "";
+      } catch (error) {
+        console.error("Could not save champion notes.", error);
+        state.textContent = "Save failed — storage unavailable";
+        state.style.color = "var(--red)";
+      }
+    }
+    function updateEquipment(card, champ) {
+      const caption = card.querySelector(".equipment-caption");
+      const link = card.querySelector(".build-link");
+      if (activeMode === "sr") {
+        caption.textContent = "Current items and popular builds";
+        link.textContent = "Open build ↗";
+      } else {
+        caption.textContent = "Mobalytics ARAM build page";
+        link.textContent = "Open build ↗";
+      }
+      link.href = buildUrl(champ);
+    }
+    function updateAttackType(card, champ) {
+      const button = card.querySelector(".attack-type-toggle");
+      const isRanged = champ.ranged === null ? false : champ.ranged;
+      button.textContent = isRanged ? "Ranged" : "Melee";
+      button.dataset.ranged = String(isRanged);
+      button.setAttribute("aria-label", `Attack type: ${isRanged ? "Ranged" : "Melee"}. Click to switch.`);
+      button.setAttribute("aria-pressed", String(isRanged));
+    }
+    function applyFilters() {
+      const query = searchQuery.trim().toLowerCase();
+      let visible = 0;
+      for (const { card, champ } of cardByName.values()) {
+        const isRanged = champ.ranged === null ? false : champ.ranged;
+        const attackType = isRanged ? "ranged" : "melee";
+        const searchableText = [champ.name, champ.classRole, champ.positions, champ.difficulty, champ.playstyle, champ.opinion, `attack type ${attackType}`, attackType, champ.recommended ? "recommended" : ""]
+          .join(" ").toLowerCase();
+        const matches = query === "recommended" ? champ.recommended : (!query || searchableText.includes(query));
+        const shouldHide = !matches || (testedFilter === "hide" && champ.tested) || (testedFilter === "only" && !champ.tested);
+        const currentlyVisible = !card.classList.contains("is-hidden");
+        if (shouldHide) {
+          card.classList.add("is-hidden");
+          if (card.dataset.hiddenTimer) clearTimeout(Number(card.dataset.hiddenTimer));
+          card.dataset.hiddenTimer = setTimeout(() => { card.hidden = true; }, 300);
+        } else {
+          if (card.dataset.hiddenTimer) clearTimeout(Number(card.dataset.hiddenTimer));
+          card.hidden = false;
+          if (!currentlyVisible) requestAnimationFrame(() => card.classList.remove("is-hidden"));
+          visible++;
+        }
+      }
+      document.getElementById("visible-count").textContent = visible;
+      document.getElementById("empty").classList.toggle("visible", visible === 0);
+    }
+
+    const grid = document.getElementById("champions");
+    for (const champ of champions) grid.appendChild(makeCard(champ));
+    if ("IntersectionObserver" in window) {
+      const abilitySummaryObserver = new IntersectionObserver(entries => {
+        entries.forEach(entry => {
+          if (!entry.isIntersecting) return;
+          const champ = champions.find(item => entry.target.dataset.name === item.name);
+          if (champ) loadAbilitySummary(champ, entry.target);
+        });
+      }, { rootMargin: "300px 0px" });
+      for (const { card } of cardByName.values()) abilitySummaryObserver.observe(card);
+    }
+    document.getElementById("total-count").textContent = `of ${champions.length}`;
+    document.getElementById("search").addEventListener("input", event => {
+      searchQuery = event.target.value;
+      applyFilters();
+    });
+    document.querySelectorAll(".tested-filter button").forEach(button => button.addEventListener("click", () => {
+      testedFilter = button.dataset.testedFilter;
+      document.querySelectorAll(".tested-filter button").forEach(option => option.setAttribute("aria-pressed", String(option === button)));
+      applyFilters();
+    }));
+    document.querySelectorAll(".mode-toggle button").forEach(button => button.addEventListener("click", () => {
+      activeMode = button.dataset.mode;
+      document.querySelectorAll(".mode-toggle button").forEach(option => option.setAttribute("aria-pressed", String(option === button)));
+      for (const { card, champ } of cardByName.values()) updateEquipment(card, champ);
+    }));
+
+    function applyChampionData(data) {
+      ddragon = data;
+      for (const champ of champions) {
+        const match = ddragon[officialId(champ.name)];
+        const entry = cardByName.get(champ.name);
+        if (!match || !entry) continue;
+        const fallback = entry.card.querySelector(".portrait");
+        const image = document.createElement("img");
+        image.className = "portrait";
+        image.alt = `${champ.name} portrait`;
+        image.loading = "lazy";
+        image.src = `https://ddragon.leagueoflegends.com/cdn/${version}/img/champion/${match.image.full}`;
+        image.onerror = () => {
+          const placeholder = document.createElement("div");
+          placeholder.className = "portrait portrait-fallback";
+          placeholder.setAttribute("aria-hidden", "true");
+          placeholder.textContent = champ.name.charAt(0);
+          image.replaceWith(placeholder);
+        };
+        fallback.replaceWith(image);
+        if (!Object.prototype.hasOwnProperty.call(saved[champ.name] || {}, "ranged") && champ.ranged === null) {
+          champ.ranged = Number(match.stats && match.stats.attackrange) > 300;
+          updateAttackType(entry.card, champ);
+        }
+      }
+      applyFilters();
+    }
+    async function loadChampionData() {
+      try {
+        const versionsResponse = await fetch("https://ddragon.leagueoflegends.com/api/versions.json");
+        if (!versionsResponse.ok) throw new Error(`Data Dragon versions request failed: ${versionsResponse.status}`);
+        const versions = await versionsResponse.json();
+        version = versions[0];
+        const championResponse = await fetch(`https://ddragon.leagueoflegends.com/cdn/${version}/data/en_US/champion.json`);
+        if (!championResponse.ok) throw new Error(`Champion data request failed: ${championResponse.status}`);
+        const data = await championResponse.json();
+        applyChampionData(data.data);
+        document.getElementById("patch-note").textContent = ` · Patch ${version}`;
+        for (const { card, champ } of cardByName.values()) {
+          const rect = card.getBoundingClientRect();
+          if (rect.bottom >= 0 && rect.top <= window.innerHeight + 300) {
+            loadAbilitySummary(champ, card);
+          }
+        }
+      } catch (error) {
+        console.warn("Champion portraits and attack-range defaults could not be loaded.", error);
+        document.getElementById("patch-note").textContent = " · Portrait data unavailable";
+      }
+    }
+    applyFilters();
+    loadChampionData();
+  </script>
+</body>
+</html>
